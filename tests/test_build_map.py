@@ -40,6 +40,7 @@ class WorldMapCoordinateSystemTests(unittest.TestCase):
             manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             source = manifest["source"]
             self.assertEqual(manifest["mapVersion"], "integration-test")
+            self.assertNotIn("futureSources", manifest)
             self.assertEqual((source["width"], source["height"]), (2048, 2048))
             self.assertEqual(source["coordinateSystem"], world_coordinate_system())
             self.assertNotIn("width", source["coordinateSystem"])
