@@ -112,14 +112,6 @@ def main() -> int:
             "tileUrlTemplate": f"/world-map/versions/{version}/tiles/{{level}}/{{x}}_{{y}}.webp",
             "previewUrl": f"/world-map/versions/{version}/preview.webp",
         },
-        "futureSources": {
-            "urlGrid": {
-                "type": "url-grid",
-                "rows": 12,
-                "columns": 12,
-                "urls": [],
-            }
-        },
         "generated": {"tileCount": tile_count, "tileSize": TILE_SIZE},
     }
 
