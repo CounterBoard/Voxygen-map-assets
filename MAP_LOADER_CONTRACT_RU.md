@@ -35,14 +35,6 @@ Manifest — JSON-объект со следующими полями текущ
     "tileUrlTemplate": "/world-map/versions/unique-map-version/tiles/{level}/{x}_{y}.webp",
     "previewUrl": "/world-map/versions/unique-map-version/preview.webp"
   },
-  "futureSources": {
-    "urlGrid": {
-      "type": "url-grid",
-      "rows": 12,
-      "columns": 12,
-      "urls": []
-    }
-  },
   "generated": {
     "tileCount": 203,
     "tileSize": 512
@@ -142,20 +134,7 @@ Preview обеспечивает видимую карту до загрузки
 
 Каждый URL preview и тайла включает `mapVersion`; опубликованные ресурсы версии считаются неизменяемыми. При смене manifest клиент начинает запрашивать URL новой версии. Старые browser cache entries не удаляются вручную.
 
-## 7. Будущий формат url-grid
-
-Резервная структура:
-
-- `source.type = "url-grid"`;
-- `source.rows = 12`;
-- `source.columns = 12`;
-- `source.urls` — массив из 144 URL, row-major: слева направо, сверху вниз;
-- URL могут быть абсолютными или относительными к origin manifest;
-- `source.previewUrl` — preview, показываемое до загрузки фрагментов.
-
-Клиент содержит отдельную ветку выбора ячеек сетки по viewport. Однако текущий `tools/build_map.py` генерирует только Deep Zoom. В текущем manifest `futureSources.urlGrid.urls` пуст; url-grid не является активным форматом публикации.
-
-## 8. Ошибки и совместимость
+## 7. Ошибки и совместимость
 
 - HTTP 404 manifest: клиент может перейти к legacy `GET/HEAD /api/map` основного Worker.
 - Любой иной HTTP-статус manifest: ошибка загрузки; legacy fallback не выполняется.
@@ -163,7 +142,7 @@ Preview обеспечивает видимую карту до загрузки
 - Отсутствующий или недоступный preview: карта не считается загруженной.
 - Ошибка отдельного тайла не блокирует preview и остальные тайлы; отдельная UI-индикация ошибки тайла не предусмотрена.
 
-## 9. Версия и готовность публикации
+## 8. Версия и готовность публикации
 
 После загрузки исходника основной Worker возвращает `mapVersion` и статус `processing: "queued"`. Клиент опрашивает manifest до 25 минут. Публикация считается готовой для этого запроса, если:
 
