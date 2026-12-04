@@ -165,4 +165,4 @@ Workflow `.github/workflows/publish-map.yml` — отдельный workflow п�
 
 Production deployment и загрузка новой карты не выполняются в рамках статического аудита. Успешный CI workflow подтверждает тесты и dry-run, но не является доказательством доступности production tiles.
 
-Связанная документация основного приложения: `CounterBoard/Voxygen/Functional_System.txt`, разделы 34.11–34.15. Основная матрица авторизации относится к API приложения; этот репозиторий отвечает за генерацию и публикацию map-assets и не хранит пользовательские роли или D1.
+Связанная документация основного приложения: [центральный каталог](https://github.com/CounterBoard/Voxygen/blob/main/docs/README.md), [архитектура](https://github.com/CounterBoard/Voxygen/blob/main/docs/ARCHITECTURE.md), [публикация карты](https://github.com/CounterBoard/Voxygen/blob/main/docs/features/WORLD_MAP_PUBLICATION.md) и [полная функциональная спецификация](https://github.com/CounterBoard/Voxygen/blob/main/Functional_System.txt). Основная матрица авторизации относится к API приложения; этот репозиторий отвечает за генерацию и публикацию map-assets и не хранит пользовательские роли или D1.
