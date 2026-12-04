@@ -14,14 +14,17 @@
 1. Главный инспектор выбирает квадратное изображение PNG, JPEG или WebP размером не более 90 000 000 байт.
 2. Frontend отправляет файл в `POST /api/map` основного Worker, передаёт Telegram Init Data, MIME-тип и `X-Map-Size`, показывает прогресс XHR.
 3. Основной Worker проверяет роль главного инспектора, MIME-тип, объявленный размер и наличие тела запроса. Файл потоково передаётся в GitHub Release `world-map` через `FixedLengthStream`.
-4. URL исходного Release Asset и MIME-тип сохраняются в D1 `app_settings`. Сама карта и тайлы в D1 не записываются.
-5. Основной Worker вызывает GitHub Actions API: workflow `.github/workflows/publish-map.yml`, событие `workflow_dispatch`, ref `main`, inputs `image_url` и `map_version`.
-6. Workflow проверяет адрес исходного Release Asset, скачивает его с ограничением 90 000 000 байт и разрешённым HTTPS redirect, не пересылая GitHub token на хост файла.
-7. `tools/build_map.py` проверяет версию и изображение, применяет EXIF orientation, требует квадратный растр и генерирует preview и многоуровневые WebP-тайлы Deep Zoom.
-8. Workflow публикует каталог `public/` в Cloudflare Worker `voxygen-map-assets` через Wrangler.
-9. Frontend опрашивает manifest до 25 минут. Когда `mapVersion` совпадает с ожидаемой версией и preview успешно декодируется, новая карта показывается в приложении.
+4. Основной Worker запускает GitHub Actions API: workflow `.github/workflows/publish-map.yml`, событие `workflow_dispatch`, ref `main`, inputs `image_url` и `map_version`. Этап считается принятым только при HTTP 204.
+5. Только после принятого dispatch основной Worker сохраняет URL исходного Release Asset и MIME-тип в D1 `app_settings` одной batch-операцией. Сама карта и тайлы в D1 не записываются.
+6. После успешной D1 batch-записи основной Worker очищает старые image assets Release `world-map`, оставляя исходники моложе 48 часов и текущий asset.
+7. Workflow проверяет адрес исходного Release Asset, скачивает его с ограничением 90 000 000 байт и разрешённым HTTPS redirect, не пересылая GitHub token на хост файла.
+8. `tools/build_map.py` проверяет версию и изображение, применяет EXIF orientation, требует квадратный растр и генерирует preview и многоуровневые WebP-тайлы Deep Zoom.
+9. Workflow публикует каталог `public/` в Cloudflare Worker `voxygen-map-assets` через Wrangler.
+10. Frontend опрашивает manifest до 25 минут. Когда `mapVersion` совпадает с ожидаемой версией и preview успешно декодируется, новая карта показывается в приложении.
 
-Загрузка исходника и публикация готовых тайлов — разные этапы. Успешный ответ основного Worker означает, что исходник сохранён и pipeline поставлен в очередь, а не то, что публикация уже завершена.
+Загрузка исходника, принятие dispatch, сохранение указателя в D1 и публикация готовых тайлов — отдельные этапы. Успешный ответ основного Worker означает, что исходник сохранён, dispatch принят GitHub и метаданные записаны в D1; это не означает, что pipeline уже завершил генерацию и deploy.
+
+Если upload прошёл, но dispatch не вернул HTTP 204, D1 pointer не обновляется; загруженный source asset может остаться в Release. Если GitHub вернул 204, но D1 batch-запись затем завершилась ошибкой, workflow уже может выполняться независимо от основного Worker и не считается отменённым. В таком случае найдите Actions run по `map_version` и не удаляйте исходный asset, пока workflow может его скачивать. Очистка старых assets выполняется только после успешной D1 batch-записи.
 
 ## Формат Deep Zoom
 
