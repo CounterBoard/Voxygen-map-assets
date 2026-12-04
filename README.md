@@ -150,9 +150,9 @@ Workflow `.github/workflows/publish-map.yml` — отдельный workflow п�
 - Release исходной карты: https://github.com/CounterBoard/Voxygen-map-storage/releases/tag/world-map
 
 
-## Границы runtime-аудита (14 ноября 2026)
+## Границы production/runtime-проверки (проверка исходников 4 декабря 2026)
 
-Статические проверки репозитория подтверждают генерацию Deep Zoom, структуру manifest, локальные размеры/форматы тайлов и конфигурацию CORS/cache в `public/_headers`. Они не доказывают фактическое поведение Cloudflare edge.
+4 декабря 2026 повторно сверены исходники генератора и загрузчика Release Asset, manifest contract, `public/_headers`, `wrangler.jsonc`, workflow проверки и workflow публикации. Эта проверка подтверждает согласованность описания с текущими файлами репозитория, но не является production runtime-аудитом. Статические тесты и source review не доказывают фактическое поведение Cloudflare edge.
 
 Остаются отдельные runtime-проверки:
 
