@@ -152,3 +152,10 @@ Preview обеспечивает видимую карту до загрузки
 - preview успешно загружается и декодируется.
 
 Успешный dispatch GitHub Actions не равнозначен завершённой публикации. Завершённость подтверждается появлением manifest ожидаемой версии и доступным preview.
+
+
+## Связанная документация
+
+- [Центральный каталог Voxygen](https://github.com/CounterBoard/Voxygen/blob/main/docs/README.md)
+- [Архитектура проекта](https://github.com/CounterBoard/Voxygen/blob/main/docs/ARCHITECTURE.md)
+- [Публикация карты и эксплуатационные ограничения](https://github.com/CounterBoard/Voxygen/blob/main/docs/features/WORLD_MAP_PUBLICATION.md)
