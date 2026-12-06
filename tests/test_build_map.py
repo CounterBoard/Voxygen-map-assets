@@ -151,5 +151,82 @@ class WorldMapCoordinateSystemTests(unittest.TestCase):
 
 
 
+    def test_invalid_new_version_preserves_the_current_published_map(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source_image = root / "invalid.png"
+            public_dir = root / "public"
+            map_root = public_dir / "world-map"
+            stable_dir = map_root / "versions" / "stable-version"
+            (stable_dir / "tiles" / "0").mkdir(parents=True)
+            (stable_dir / "preview.webp").write_bytes(b"stable-preview")
+            (stable_dir / "tiles" / "0" / "0_0.webp").write_bytes(b"stable-tile")
+            manifest = {
+                "mapVersion": "stable-version",
+                "source": {"width": 2048, "height": 2048},
+                "generated": {"tileCount": 1},
+            }
+            manifest_path = map_root / "manifest.json"
+            manifest_path.parent.mkdir(parents=True, exist_ok=True)
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            Image.new("RGB", (2048, 1024), (24, 48, 72)).save(source_image)
+
+            with patch.dict(os.environ, {"MAP_VERSION": "candidate-version"}):
+                with patch.object(sys, "argv", ["build_map.py", str(source_image), str(public_dir)]):
+                    with self.assertRaisesRegex(SystemExit, "must be square"):
+                        main()
+
+            self.assertEqual(json.loads(manifest_path.read_text(encoding="utf-8")), manifest)
+            self.assertEqual((stable_dir / "preview.webp").read_bytes(), b"stable-preview")
+            self.assertEqual((stable_dir / "tiles" / "0" / "0_0.webp").read_bytes(), b"stable-tile")
+            self.assertFalse((map_root / "versions" / "candidate-version").exists())
+
+    def test_existing_version_is_not_overwritten_when_manifest_points_elsewhere(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source_image = root / "source.png"
+            public_dir = root / "public"
+            map_root = public_dir / "world-map"
+            existing_dir = map_root / "versions" / "candidate-version"
+            existing_dir.mkdir(parents=True)
+            preview = existing_dir / "preview.webp"
+            preview.write_bytes(b"previous-version")
+            manifest = {"mapVersion": "stable-version"}
+            manifest_path = map_root / "manifest.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            Image.new("RGB", (16, 16), (1, 2, 3)).save(source_image)
+
+            with patch.dict(os.environ, {"MAP_VERSION": "candidate-version"}):
+                with patch.object(sys, "argv", ["build_map.py", str(source_image), str(public_dir)]):
+                    with self.assertRaisesRegex(SystemExit, "MAP_VERSION already exists"):
+                        main()
+
+            self.assertEqual(preview.read_bytes(), b"previous-version")
+            self.assertEqual(json.loads(manifest_path.read_text(encoding="utf-8")), manifest)
+
+    def test_rerunning_an_already_published_version_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir)
+            source_image = root / "unused-invalid.png"
+            public_dir = root / "public"
+            map_root = public_dir / "world-map"
+            version_dir = map_root / "versions" / "stable-version"
+            (version_dir / "tiles" / "0").mkdir(parents=True)
+            preview = version_dir / "preview.webp"
+            preview.write_bytes(b"published-preview")
+            (version_dir / "tiles" / "0" / "0_0.webp").write_bytes(b"published-tile")
+            manifest_path = map_root / "manifest.json"
+            manifest_path.write_text(json.dumps({"mapVersion": "stable-version", "generated": {"tileCount": 1}}), encoding="utf-8")
+
+            with patch.dict(os.environ, {"MAP_VERSION": "stable-version"}):
+                with patch.object(sys, "argv", ["build_map.py", str(source_image), str(public_dir)]):
+                    self.assertEqual(main(), 0)
+
+            self.assertEqual(preview.read_bytes(), b"published-preview")
+            self.assertEqual(json.loads(manifest_path.read_text(encoding="utf-8"))["mapVersion"], "stable-version")
+
+
 if __name__ == "__main__":
     unittest.main()
+
+
