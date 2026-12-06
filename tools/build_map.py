@@ -52,7 +52,14 @@ def main() -> int:
                 current_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 current_manifest = {}
-            if current_manifest.get("mapVersion") == version and (version_dir / "preview.webp").is_file():
+            expected_tiles = int(current_manifest.get("generated", {}).get("tileCount", 0) or 0)
+            actual_tiles = len(list((version_dir / "tiles").rglob("*.webp")))
+            if (
+                current_manifest.get("mapVersion") == version
+                and (version_dir / "preview.webp").is_file()
+                and expected_tiles > 0
+                and actual_tiles == expected_tiles
+            ):
                 print(f"Map version already published: {version}")
                 return 0
         raise SystemExit(
