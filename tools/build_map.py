@@ -42,12 +42,24 @@ def main() -> int:
     if not version or any(c not in "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789._-" for c in version):
         raise SystemExit("MAP_VERSION must contain only letters, numbers, dot, underscore or dash")
 
-    version_dir = public_dir / "world-map" / "versions" / version
+    map_root = public_dir / "world-map"
+    versions_dir = map_root / "versions"
+    version_dir = versions_dir / version
+    manifest_path = map_root / "manifest.json"
     if version_dir.exists():
-        shutil.rmtree(version_dir)
-    tiles_dir = version_dir / "tiles"
-    tiles_dir.mkdir(parents=True, exist_ok=True)
+        if manifest_path.is_file():
+            try:
+                current_manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                current_manifest = {}
+            if current_manifest.get("mapVersion") == version and (version_dir / "preview.webp").is_file():
+                print(f"Map version already published: {version}")
+                return 0
+        raise SystemExit(
+            f"MAP_VERSION already exists: {version}. Choose a new unique version; published assets are never deleted during a rebuild."
+        )
 
+    # Validate the source before creating or replacing any published output.
     with Image.open(source_path) as opened:
         if opened.format not in {"PNG", "JPEG", "WEBP"}:
             raise SystemExit(f"Unsupported source image format: {opened.format or 'unknown'}. Use PNG, JPEG or WebP.")
@@ -72,7 +84,15 @@ def main() -> int:
     max_level = math.ceil(math.log2(max(width, height)))
     preview = image.copy()
     preview.thumbnail((PREVIEW_MAX, PREVIEW_MAX), Image.Resampling.LANCZOS)
-    save_webp(preview, version_dir / "preview.webp")
+
+    versions_dir.mkdir(parents=True, exist_ok=True)
+    map_root.mkdir(parents=True, exist_ok=True)
+    temp_version_dir = versions_dir / f".{version}.tmp-{os.getpid()}"
+    if temp_version_dir.exists():
+        shutil.rmtree(temp_version_dir)
+    tiles_dir = temp_version_dir / "tiles"
+    tiles_dir.mkdir(parents=True, exist_ok=True)
+    save_webp(preview, temp_version_dir / "preview.webp")
 
     tile_count = 0
     for level in range(max_level + 1):
@@ -115,11 +135,19 @@ def main() -> int:
         "generated": {"tileCount": tile_count, "tileSize": TILE_SIZE},
     }
 
-    map_root = public_dir / "world-map"
-    map_root.mkdir(parents=True, exist_ok=True)
-    temp_manifest = map_root / "manifest.json.tmp"
-    temp_manifest.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    temp_manifest.replace(map_root / "manifest.json")
+    temp_manifest = map_root / f".manifest-{version}.tmp"
+    try:
+        temp_manifest.write_text(json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        # Publish the completed immutable version first. The current manifest is
+        # replaced only after every tile and preview has been generated.
+        if version_dir.exists():
+            raise SystemExit(f"MAP_VERSION appeared during build: {version}")
+        temp_version_dir.replace(version_dir)
+        temp_manifest.replace(manifest_path)
+    except Exception:
+        shutil.rmtree(temp_version_dir, ignore_errors=True)
+        temp_manifest.unlink(missing_ok=True)
+        raise
     print(f"Built {width}x{height} raster with fixed world coordinates: {tile_count} tiles, levels 0-{max_level}, version {version}")
     return 0
 
