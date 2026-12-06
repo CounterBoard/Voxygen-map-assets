@@ -211,11 +211,12 @@ class WorldMapCoordinateSystemTests(unittest.TestCase):
             public_dir = root / "public"
             map_root = public_dir / "world-map"
             version_dir = map_root / "versions" / "stable-version"
-            version_dir.mkdir(parents=True)
+            (version_dir / "tiles" / "0").mkdir(parents=True)
             preview = version_dir / "preview.webp"
             preview.write_bytes(b"published-preview")
+            (version_dir / "tiles" / "0" / "0_0.webp").write_bytes(b"published-tile")
             manifest_path = map_root / "manifest.json"
-            manifest_path.write_text(json.dumps({"mapVersion": "stable-version"}), encoding="utf-8")
+            manifest_path.write_text(json.dumps({"mapVersion": "stable-version", "generated": {"tileCount": 1}}), encoding="utf-8")
 
             with patch.dict(os.environ, {"MAP_VERSION": "stable-version"}):
                 with patch.object(sys, "argv", ["build_map.py", str(source_image), str(public_dir)]):
