@@ -151,10 +151,6 @@ class WorldMapCoordinateSystemTests(unittest.TestCase):
 
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
     def test_invalid_new_version_preserves_the_current_published_map(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             root = Path(temp_dir)
@@ -227,3 +223,9 @@ if __name__ == "__main__":
 
             self.assertEqual(preview.read_bytes(), b"published-preview")
             self.assertEqual(json.loads(manifest_path.read_text(encoding="utf-8"))["mapVersion"], "stable-version")
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
